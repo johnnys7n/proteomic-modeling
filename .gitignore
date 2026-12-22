@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.*_cache/
+.ipynb_checkpoints/
+.DS_Store
+data/*
+!data/README.md
+results/
+models/*
+!models/README.md
+*.csv
+*.xlsx
+*.joblib
+!models/rs_rf_reg_model_1.joblib

@@ -1,0 +1,20 @@
+[project]
+name = "proteomic-modeling"
+version = "0.1.0"
+requires-python = ">=3.11,<3.15"
+dependencies = ["numpy", "pandas>=2.2", "scikit-learn>=1.6,<1.8", "scipy", "matplotlib", "joblib"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.optional-dependencies]
+apps = ["gradio>=6,<7", "openpyxl"]
+notebooks = ["jupyterlab", "umap-learn"]
+boost = ["xgboost"]
+
+[dependency-groups]
+dev = ["pytest", "ruff", "nbformat", "nbclient", "ipykernel"]
+
+[tool.ruff]
+line-length = 95
