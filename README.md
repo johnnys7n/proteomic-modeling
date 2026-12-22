@@ -1,125 +1,50 @@
-<h1 align='center'>Predicting Age Through Plasma Protein Composition</h1>
+# Modeling chronological age from plasma protein profiles in mouse models of aging and neurodegeneration
 
-## Table of Contents:
-1. [Scientific Background](#1)
-2. [Project Summary](#2)
-3. [Instructions to Use Predictor App](#3)
-4. [Additional Information](#3)
+## Research question
 
+How accurately can a plasma protein panel estimate chronological age in a previously unseen mouse from the same study population? A secondary analysis asks whether protein profiles distinguish two prespecified age groups. The two tasks use different panels and samples. Their scores answer different questions.
 
-<h2 align='center'>Scientific Background<a name='1'></a></h1>
+![Overview of age prediction from plasma proteins](docs/figures/age_diagram.png)
 
-Inflammaging is defined as an age-related increase in levels of pro-inflammatory markers in the blood and tissues, and is a strong risk factor for many disease that are highly prevalent in the older population. This process is a "chronic, sterile, low-grade inflammation that contributes to the pathogenesis of age-related diseases". Although there is no specific way to reduce inflammaging, changing one's way of life (ie. exercising, healthy diet) can be highly important to obtaining a minimal inflammaging phenotype. A healthy diet can be especially crucial due to the central role of the gut microbiota in both metaflammation (metabolic inflammation) and inflammaging. In order to study how inflammaging can be minimized or even prevented, it is crucial to parse out information obtained from various tissues and plasma. Here I will be looking at plasma proteins, specifically the inflammatory cytokines, to create a model that will be able to predict the age of the subject.
-<p align='center'>
-	<img src='https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41569-018-0064-2/MediaObjects/41569_2018_64_Fig1_HTML.png' alt='inflammaging' width='500px' height='250px' class='center'>
-</p>
+The motivation comes from work on [plasma proteins and aging](https://doi.org/10.7554/eLife.61073) and [chronic inflammation in aging](https://doi.org/10.1038/s41574-018-0059-4). This project evaluates prediction. Establishing a mechanism of neurodegeneration or a measure of biological aging would require separate experiments.
 
-### References
-1. Lind, L., Sundström, J., Larsson, A., Lampa, E., Ärnlöv, J., & Ingelsson, E. (2019). Longitudinal effects of aging on plasma proteins levels in older adults - associations with kidney function and hemoglobin levels. PloS one, 14(2), e0212060: <a href='https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6388926/'>PLoS One</a>
-2. Toshiko Tanaka, Nathan Basisty, Giovanna Fantoni, Julián Candia, Ann Z Moore, Angelique Biancotto, Birgit Schilling, Stefania Bandinelli, Luigi Ferrucci (2020) Plasma proteomic biomarker signature of age predicts health and life span eLife 9:e61073: <a href='https://elifesciences.org/articles/61073'>eLife</a>
-3. Franceschi, C., Garagnani, P., Parini, P. et al. Inflammaging: a new immune–metabolic viewpoint for age-related diseases. Nat Rev Endocrinol 14, 576–590 (2018). <a href='https://www.nature.com/articles/s41574-018-0059-4'>Nature</a>
+## Study design and results
 
+The original notebooks pooled mouse plasma measurements from aging and neurodegeneration experiments. Counts below refer to rows in saved outputs. The number of independent mice remains unverified.
 
-<h2 align='center'>Project Summary<a name='2'></a></h1>
+| Historical analysis | Rows | Proteins | Target |
+| --- | ---: | ---: | --- |
+| Classification | 55 after one exclusion | 25 | 3 and 11 months versus 18, 22 and 24 months |
+| Regression | 155 | 13 | Age in months |
 
-### Goal:
-There is a higher risk for older patients for many chronic diseases and in order to curate treatments and therapies, it is essential to identify important genes and protein biomarkers that causes this phenotype. For example, it is well known that certain proteins like C-reactive protein and certain growth-differentiation factors are increased with aging (<a href='https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6388926/'>link</a>) Here, I will be using past data from plasma protein composition dataset and age of animals to predict how protein changes with aging, and therefore be able to predict the 'age' of the subject. The Diagram (diagram created with biorender) below shows the overall goal of the project: using protein composition data and feed it into a machine learning model to predict the age number that is associated with that protein pattern. 
+The original regression notebook reported a tuned random forest R² of 0.74 on 31 held-out rows. Imputation used the full dataset and test scores informed model choice. This exploratory result needs independent reassessment. **The revised workflow has only been tested with synthetic data.** The original analyses remain in Git at revision `c72e1b4`.
 
+## Reproduce the software checks
 
-![Alt text](age_diagram.png)
+From the repository root with uv and Python 3.12, run
 
+```sh
+uv sync --locked --extra apps
+uv run --locked --extra apps python -m pytest -q
+uv run --locked python -m scripts.evaluate_age_model
+uv run --locked python -m scripts.evaluate_age_model --task classification
+uv run --locked python -m scripts.train_age_model
+```
 
-### Metrics:
-I will be testing the data against a classification and regression estimator (supervised learning) and seeing which are the more suitable model for this experiment. 
+With no input file these commands generate arbitrary measurements in memory. Evaluation writes predictions, fold assignments, permutation importance and metrics to `results/synthetic_<task>/`. Training independently selects and fits a pipeline under `models/synthetic_<task>/`. Repeated runs replace outputs for the same task and source category. Archive each study run privately before rerunning.
 
-The models that I will be testing for classification are:
-1. LogisticRegression
-2. RandomForestClassification
-3. SVC
-4. XGBoostClassifier
+For authorized data, review the [input requirements](data/README.md) first. Supply the same `--task` and `--data data/raw/panel.csv` to evaluation and training. Review evaluation before training a final model. To include XGBoost, add `--extra boost` to uv run and `--boost` to both scripts.
 
-The models that I will be testing for regression are:
-1. SVR
-2. RandomForestRegressor
-3. LinearRegression
-4. KNN
-5. XGBoostRegressor
+## Analyses and local applications
 
-### Data Used
+```sh
+uv run --extra notebooks jupyter lab notebooks
+uv run --extra apps python -m apps.age_predictor
+uv run --extra apps python -m apps.sample_joiner
+```
 
-Compilation of past experimental data looking at plasma protein composition in various models of neurodegeneration and aging.
+Run each command separately. The age demo uses the synthetic regression pipeline created above. Provide a trusted regression pipeline path as a positional argument to change it. The joiner accepts CSV and XLSX tables. Review unmatched samples before analysis and remove downloaded and temporary copies according to the study's data policy.
 
-*Here I have parsed out only the relevant features per projecs*
+The numbered notebooks cover quality control, clustering, classification and regression. The separate [glioma example](notebooks/examples/glioma_classification.ipynb) compares classifiers on a synthetic example or a supplied numeric export of the [UCI clinical and mutation dataset](https://archive.ics.uci.edu/dataset/759/glioma+grading+clinical+and+mutation+features+dataset). It has a distinct population and outcome.
 
-**Table 1. Features**
-
-
-### Table of Contents
-1. Data Cleaning and Wrangling
-2. Exploring Data
-3. Clustering Analysis
-* 3.1 KMeans
-* 3.2 PCA Analysis
-
-4. Modeling: Predicting Age
-* 4.1 Classification
-* 4.2 Regression
-5. Summary
-    
-### Next Steps:
-1. Use the LDA analysis method but on a dataset where the ages have not been reduced to two classes 
-
-### Deployed:
-Currently a working model is deployed using HuggingFace Gradio framework. *password input necessary** <a href='https://huggingface.co/spaces/johnnys7n/predicting_age_with_plasma_proteins'>Spaces Link</a>
-
-### NOTE:
-The data used will not be made available until permission from the company. 
-
-<h2 align='center'>Instructions to Use Predictor App<a name='3'></a></h1>
-
-### Gradio.app
-For this project, I specifically used the Gradio an open-source Python Library for easy deployment of my machine learning model. 
-
-**Requirements:**
-Please install gradio using `pip`:
-> `pip install gradio`
-
-Here is a <a href='https://www.gradio.app/guides/quickstart'>link</a> for more information! 
-
-<h2 align='center'>Additional Information<a name='1'></a></h1>
-
-1. The `Initial Analysis` folder (<a href='https://github.com/johnnys7n/Predictive-Protein-Analysis/tree/main/Initial Analysis'>at this link</a>) contains a jupyter notebook of the first rendention of the unsupervised algorithm methodology used for clustering analysis to validate model effects. This has helped build the foundation for developing a protocol to analyze high dimensional plasma protein data, and was used for the age_predictor analysis as well. Some things to note:
-   * Instead of standardization, I opted for the normalization of data using `MinMaxScaler()` since a "negative" concentration of proteins do not exist in the plasma. In order to keep the values reflective of the natural setting, while keeping the scale of the features similar, normalization was used. 
-   * Currently, I am using a fewer dimensions dataset of 10-20 dimensions with ~50-70 observations, which is why I have chosen to use KMeans ('k-means++' for initialization of centroids) for the preliminary analysis, however for the actual human plasma protein data of >10,000 dimensions, KMeans will not be the optimal model since the Euclidean distance often fails at this scale, "curse of dimensionality" (unless dimensionality reduction is used for compensation). For the future, I will look at other clustering algorithms, such as hierarchical method with HDBSCAN. 
-   * So far, I have used principal component analysis for dimensionality reduction (checking the data loss using cumulative variance) and visualized by setting `n_components = 2`. However, it might even be a good idea to set the `n_components = 3` and visualize it in 3-D using the `mpl_toolkits.mplot3d.axes3d`. For the next steps, I will see if other dimensionality reduction techniques such as UMAP, tSNE, especially for higher dimensional data.
-
-
-2. The `relevant_data_example_modeling` folder (<a href="https://github.com/johnnys7n/Predictive-Protein-Analysis/tree/main/relevant_data_example_modeling">at this link</a>) contains a .ipynb file of a quick project I did for predicting gliomas using data from UCI Machine Learning Repository. Instead of protein expression however, I wanted to see if the same concept would apply to genetic expression. Since expressed genes do not necessary correlate with increased protein levels due to post-translational modifications. 
-<br></br>
-
-Example image of brain gliomas: <a href='https://ysph.yale.edu/news-article/yale-biostatistics-researcher-awarded-dollar13-million-grant-to-study-glioma-brain-tumors/'>link</a>
-
-<p align='center'>
-	<img src='https://ysm-res.cloudinary.com/image/upload/w_336/h_216,c_scale,e_unsharp_mask:70/c_scale,e_blur:1700,u_v1:yms:prod:29609d22-3c1b-43df-ae89-66d0d3cd3f31,w_336,h_216/v1/yms/prod/29609d22-3c1b-43df-ae89-66d0d3cd3f31' alt='glioma_image' width='400px' height='250px'>
-</p>
-
-### Project Information: Predicting Gliomas
-
-Here I look at three different classifiers:
-1. LogisticRegression
-2. KNeighborsClassifier
-3. RandomForestClassifier
-
-#### Conclusion:
-Out of these three models, the best model was the LogisticRegression with a hypertuned recall score of `93.67%`.
-
-**Next Steps**
-For the next round of investigation, I will look at these models below as well:
-1. ElasticNet
-2. NaiveBayes
-3. SVC
-4. XGBoost
-<br></br>
-
-Next in the <a href="https://github.com/johnnys7n/Predictive-Protein-Analysis/tree/main/Utils">Utils directory</a> I created a processing tools script that contains useful functions for automating visualizations.
-
+See [methods](docs/methods.md), [limitations](docs/limitations.md) and [model provenance](models/README.md). The shared code and panel definitions live in `src/proteomic_modeling/`. Run `uv run ruff check .` and `uv run ruff format --check .` before submitting changes.
